@@ -1,13 +1,12 @@
 use bevy::prelude::*;
-use systems::{cycle_cell, mutate_genomic_region, setup_camera, spawn_cells};
 
-mod components;
-mod systems;
+pub mod bioplugin;
+use bioplugin::BioPlugin;
 
 fn main() {
     App::new()
         .add_plugins(DefaultPlugins)
-        .add_systems(Startup, (setup_camera, spawn_cells))
-        .add_systems(Update, (mutate_genomic_region, cycle_cell))
+        .add_plugins(BioPlugin)
+        //.add_systems(Startup, (setup_camera, spawn_cells))
         .run();
 }

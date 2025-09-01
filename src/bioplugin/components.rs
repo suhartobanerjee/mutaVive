@@ -1,27 +1,25 @@
-use std::{collections::HashMap, default, time::Duration};
-use bevy::{prelude::*};
+use std::{collections::HashMap, default, time::Duration, usize};
+use bevy::prelude::*;
 use rand::Rng;
 use rand_distr::{Beta, BetaError};
 use rand::distr::{Distribution, StandardUniform};
 
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Copy)]
 pub enum SvState {
     Ref,
     Amp,
     Del,
     Inv,
-    Idup,
 }
 
 impl Distribution<SvState> for StandardUniform {
     fn sample<R: Rng + ?Sized>(&self, rng: &mut R) -> SvState {
-        let idx: u8 = rng.random_range(0..4);
+        let idx: u8 = rng.random_range(0..3);
         match idx {
             0 => SvState::Amp,
             1 => SvState::Del,
             2 => SvState::Inv,
-            3 => SvState::Idup,
             _ => SvState::Ref,
         }
     }
@@ -69,7 +67,7 @@ impl CellCycle {
             CellCycleState::G2 => CellCycleState::G1
         };
         self.timespan = *self.cycle_timespans.get(&self.state).unwrap();
-        self.cycle_timer.reset();
+        self.cycle_timer = Timer::new(Duration::from_secs(self.timespan), TimerMode::Once);
     }
 }
 
@@ -94,10 +92,8 @@ impl Default for MutationDistribution {
 
 #[derive(Component, Debug, Clone)]
 pub struct Cell {
-    pub n_bases: u64,
-    pub genome: Vec<SvState>,
-    pub llr: Vec<f32>,
-    pub colour: Vec<(f32, f32, f32)>,
+    pub n_bins: u64,
+    pub genome: HashMap<u64, SvState>,
     pub cell_cycle: CellCycle,
     pub mutation_probability: MutationDistribution,
     pub natural_selection: f32,
@@ -105,47 +101,14 @@ pub struct Cell {
 
 impl Default for Cell {
     fn default() -> Self {
-        let n_bases: u64 = 100;
+        let n_bins: u64 = 100;
         Cell{
-            n_bases,
-            genome: vec![SvState::Ref; n_bases as usize],
-            llr: vec![0.; n_bases as usize],
-            colour: vec![(0., 0., 0.); n_bases as usize],
+            n_bins,
+            genome: HashMap::new(),
             cell_cycle: CellCycle::start(),
             mutation_probability: MutationDistribution::default(),
-            natural_selection: 0.7
+            natural_selection: 0.8
         }
     }
 }
-
-
-#[derive(Component)]
-pub struct Tissue {
-    pub grid: (i32, i32),
-    pub cells: Vec<Cell>
-}
-
-impl Default for Tissue {
-    fn default() -> Self {
-        let grid = (60, 40);
-        Tissue {
-            grid,
-            cells: vec![Cell::default(); (grid.0 * grid.1) as usize]
-        }
-    }
-}
-
-impl Tissue {
-    pub fn get_coords(&self, idx: usize) -> (usize, usize) {
-        let it1 = idx.div_euclid(self.grid.1 as usize);
-        let it2 = idx.rem_euclid(self.grid.0 as usize);
-        
-        return (it1, it2);
-    }
-
-    pub fn get_idx(&self, it1: usize, it2: usize) -> usize {
-        return it1 * self.grid.1 as usize+ it2 - 1;
-    }
-}
-
 
