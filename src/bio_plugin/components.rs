@@ -1,5 +1,5 @@
 use std::{collections::HashMap, default, time::Duration, usize};
-use bevy::prelude::*;
+use bevy::{prelude::*, render::render_resource::resource_macros};
 use rand::Rng;
 use rand_distr::{Beta, BetaError};
 use rand::distr::{Distribution, StandardUniform};
@@ -93,22 +93,51 @@ impl Default for MutationDistribution {
 #[derive(Component, Debug, Clone)]
 pub struct Cell {
     pub n_bins: u64,
-    pub genome: HashMap<u64, SvState>,
+    //pub genome: HashMap<u64, SvState>,
+    pub genome: Vec<u8>,
+    pub colour: Vec<f32>,
     pub cell_cycle: CellCycle,
     pub mutation_probability: MutationDistribution,
     pub natural_selection: f32,
+    pub mutation_flag: u8
 }
 
 impl Default for Cell {
     fn default() -> Self {
-        let n_bins: u64 = 100;
+        let n_bins: u64 = 10;
         Cell{
             n_bins,
-            genome: HashMap::new(),
+            genome: vec![0; n_bins as usize],
+            colour: vec![0.; 3],
             cell_cycle: CellCycle::start(),
             mutation_probability: MutationDistribution::default(),
-            natural_selection: 0.8
+            natural_selection: 0.8,
+            mutation_flag: 0
         }
     }
 }
+
+#[derive(Resource)]
+pub struct Perturbation {
+    pub reduction: f32,
+    pub duration: u64,
+    pub timer: Timer,
+}
+
+impl Default for Perturbation {
+    fn default() -> Self {
+        let duration = 2;
+        Perturbation { 
+            reduction: 0.,
+            duration,
+            timer: Timer::new(Duration::from_secs(duration), TimerMode::Once),
+        }
+    }
+}
+
+#[derive(Component, Debug, Clone)]
+pub struct Tissue {
+    pub grid: Vec<Cell>
+}
+
 
