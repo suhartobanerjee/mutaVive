@@ -2,15 +2,16 @@ use bevy::prelude::*;
 
 pub mod systems;
 pub mod components;
-use systems::{cycle_cell, mutate_genomic_region, g1_update};
-
+use systems::*;
+use components::*;
 
 pub struct BioPlugin;
 
 impl Plugin for BioPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Update, (cycle_cell, mutate_genomic_region, g1_update));
-        
+        app.init_resource::<WorldClock>()
+            .add_systems(Startup, (setup_camera, spawn_cells, spawn_environment))
+            .add_systems(PreUpdate, regulate_world_state)
+            .add_systems(Update, (move_cell, eat_food, replication, kill_cell));
     }
-    
 }
